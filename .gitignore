@@ -1,0 +1,12 @@
+# Cloned target repos (read-only working copies)
+.cache/
+# Per-run artifacts; reports can be large and may quote private code
+runs/
+node_modules/
+.claude/settings.local.json
+
+# Your own targets and memory stay local. In a private fork, delete these lines
+# to commit them, so your team shares approvals.
+targets/*.json
+!targets/_template.json
+state/*/

@@ -1,0 +1,54 @@
+{
+  "name": "shadcn",
+  "figma": {
+    "url": "PASTE-YOUR-COPY-OF-THE-OBRA-SHADCN-KIT-HERE (https://www.figma.com/design/<fileKey>/...)"
+  },
+  "repo": {
+    "source": "https://github.com/shadcn-ui/ui.git",
+    "ref": "main",
+    "subdir": "apps/v4"
+  },
+  "tokens": {
+    "paths": ["app/globals.css"],
+    "extensions": [".css", ".scss"],
+    "stripPrefixes": ["shadcn-colors-general-", "shadcn-colors-", "color-", "colors-"],
+    "nameMap": {
+      "radius-lg (radius)": "--radius",
+      "shadcn colors/focus/ring": "--ring"
+    },
+    "textStyle": {
+      "family": "--font-sans",
+      "size": "--text-{style}",
+      "weight": "--text-{style}--font-weight",
+      "line-height": "--text-{style}--line-height",
+      "letter-spacing": "--text-{style}--letter-spacing"
+    }
+  },
+  "tolerances": { "colorDeltaE": 2, "alpha": 0.02, "px": 0.5, "ratio": 0.02, "remBase": 16 },
+  "budget": { "figmaCallsPerComponent": 4 },
+  "components": [
+    {
+      "name": "Button",
+      "figmaNodeId": "1953:29720",
+      "codePaths": ["registry/bases/radix/ui/button.tsx", "registry/styles/style-nova.css"],
+      "variants": ["primary", "secondary", "outline", "ghost", "link", "destructive"]
+    },
+    {
+      "name": "Input",
+      "figmaNodeId": "1953:18886",
+      "codePaths": ["registry/bases/radix/ui/input.tsx", "registry/styles/style-nova.css"],
+      "variants": ["default", "focus", "error", "disabled"]
+    },
+    {
+      "name": "Card",
+      "figmaNodeId": "1953:27107",
+      "codePaths": ["registry/bases/radix/ui/card.tsx", "registry/styles/style-nova.css"],
+      "variants": ["default"]
+    }
+  ],
+  "styleResolution": {
+    "classPrefix": "cn-",
+    "file": "registry/styles/style-nova.css",
+    "note": "The Figma kit draws shadcn's Nova style. Resolve each cn-* class used in a component through its rule in style-nova.css before pairing values."
+  }
+}

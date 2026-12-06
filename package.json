@@ -1,0 +1,11 @@
+{
+  "name": "design-drift-agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Read-only Claude Code agent that finds drift between a Figma design system and a frontend codebase.",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "selftest": "node scripts/selftest.mjs"
+  }
+}

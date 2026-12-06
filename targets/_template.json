@@ -1,0 +1,44 @@
+{
+  "name": "example",
+  "figma": {
+    "url": "https://www.figma.com/design/FILEKEY/Design-System?node-id=0-1"
+  },
+  "repo": {
+    "source": "https://github.com/org/repo.git",
+    "ref": "main",
+    "subdir": ""
+  },
+  "tokens": {
+    "paths": ["src/styles"],
+    "extensions": [".css", ".scss"],
+    "stripPrefixes": ["color-", "colors-"],
+    "nameMap": {
+      "brand/orange": "--brand-orange"
+    },
+    "textStyle": {
+      "family": "--font-sans",
+      "size": "--text-{style}",
+      "weight": "--text-{style}--font-weight",
+      "line-height": "--text-{style}--line-height",
+      "letter-spacing": "--text-{style}--letter-spacing"
+    }
+  },
+  "tolerances": {
+    "colorDeltaE": 2,
+    "alpha": 0.02,
+    "px": 0.5,
+    "ratio": 0.02,
+    "remBase": 16
+  },
+  "budget": {
+    "figmaCallsPerComponent": 4
+  },
+  "components": [
+    {
+      "name": "Button",
+      "figmaNodeId": "12:34",
+      "codePaths": ["src/components/ui/button.tsx"],
+      "variants": ["primary", "secondary", "disabled"]
+    }
+  ]
+}
