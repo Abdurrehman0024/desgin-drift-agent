@@ -1,8 +1,10 @@
 # Design Drift Agent
 
-A read-only [Claude Code](https://claude.com/claude-code) agent that compares a
-Figma design system with a frontend codebase and tells you where they have
-drifted apart.
+A read-only coding agent that compares a Figma design system with a frontend
+codebase and tells you where they have drifted apart. It runs in
+[Claude Code](https://claude.com/claude-code) and in
+[OpenAI Codex](https://developers.openai.com/codex/cli/), and its instructions
+work with any agent that reads `AGENTS.md` and supports MCP.
 
 It finds three kinds of drift:
 
@@ -24,6 +26,9 @@ accepted, so later runs only show what is new.
 /drift-review acme
 ```
 
+In Codex, ask in plain words instead: "drift setup acme …", "drift audit
+acme", "drift review acme".
+
 ## Contents
 
 - [Requirements](#requirements)
@@ -42,7 +47,7 @@ accepted, so later runs only show what is new.
 
 | | |
 |---|---|
-| Claude Code | The CLI (`claude`) or the VS Code extension |
+| An agent | Claude Code (CLI or VS Code extension) **or** the Codex CLI |
 | Node.js | 22 or newer (the scripts have no dependencies, nothing to install) |
 | git | For cloning the repo you audit |
 | A Figma account | It must have **edit access** to the file you audit (Figma's MCP server requires it). The agent itself only reads. |
@@ -52,25 +57,59 @@ machine. Private repos work if `git clone` works in your terminal.
 
 ## Install
 
-1. Clone this repo and open it in Claude Code:
+```
+git clone https://github.com/Abdurrehman0024/desgin-drift-agent.git
+cd desgin-drift-agent
+node scripts/selftest.mjs      # optional: checks the comparison logic
+```
 
-   ```
-   git clone https://github.com/Abdurrehman0024/desgin-drift-agent.git
-   cd desgin-drift-agent
-   claude
-   ```
+### With Claude Code
 
-2. When Claude Code asks, **trust the folder** (this loads the commands and the
-   safety hook) and **approve the `figma` MCP server** from `.mcp.json`.
-
+1. Run `claude` in the folder.
+2. When asked, **trust the folder** (this loads the commands and the safety
+   hook) and **approve the `figma` MCP server** from `.mcp.json`.
 3. Connect Figma: run `/mcp`, choose **figma**, and sign in with the Figma
    account that can edit your design file.
-
-4. Optional: check the comparison logic with `node scripts/selftest.mjs`.
 
 If you already have a Figma MCP server in Claude Code (for example the
 claude.ai Figma connector), the agent uses that one; any server whose name
 contains "figma" works.
+
+### With Codex
+
+1. Add Figma's MCP server (this is Figma's documented Codex setup) and sign in
+   when prompted:
+
+   ```
+   codex mcp add figma --url https://mcp.figma.com/mcp
+   ```
+
+2. Start Codex in the folder with network access for git (Codex's sandbox
+   blocks network by default):
+
+   ```
+   codex --sandbox workspace-write -c sandbox_workspace_write.network_access=true
+   ```
+
+3. When asked, trust the project, then run `/hooks` and **trust the
+   drift-guard hook** from `.codex/hooks.json`. Codex skips hooks until you
+   trust them, and without it the strongest safety layer is off.
+4. Ask in plain words: "drift setup …", "drift audit <name>", "drift review
+   <name>". Codex reads `AGENTS.md` and follows the matching file in
+   `workflows/`. The verifier runs as the `drift_verifier` custom agent from
+   `.codex/agents/`.
+
+Codex support is new: the hook, verifier agent and workflows follow Codex's
+documented formats, but they have not yet had a full real-world run. Please
+open an issue if anything misbehaves.
+
+### With another agent
+
+Any agent that reads `AGENTS.md` and can call MCP tools can follow
+`workflows/*.md`. Connect Figma's server (`https://mcp.figma.com/mcp`), ask it
+to run the audit workflow, and have it run the verifier as a separate session
+with `workflows/verifier.md`. Without hook support you lose the guard, but the
+before-and-after proof still tells you if anything changed.
 
 ## Try it on a public example
 
@@ -87,7 +126,7 @@ The repo ships a ready-made target for the open-source
    ```
 
    Replace the `figma.url` value with your copy's `https://www.figma.com/design/...` URL.
-3. In Claude Code, run `/drift-audit shadcn`.
+3. Run `/drift-audit shadcn` in Claude Code, or ask Codex to "drift audit shadcn".
 
 Figma usually keeps node IDs when a file is duplicated. If the audit cannot
 find a component, run `/drift-setup shadcn <your-copy-url> https://github.com/shadcn-ui/ui.git apps/v4 main`
@@ -116,14 +155,18 @@ and history, and you pick one by name.
 
 ## Commands
 
-| Command | When | What it does |
-|---|---|---|
-| `/drift-setup <name> <figma-url> <repo> [subdir] [branch]` | Once per project | Saves a target, checks access, proposes the components to audit |
-| `/drift-audit <name>` | Whenever you want a check | Runs the full loop and writes a report |
-| `/drift-review <name>` | After an audit | Walks you through findings; your answers become memory |
+| Claude Code | Codex / other agents | When | What it does |
+|---|---|---|---|
+| `/drift-setup <name> <figma-url> <repo> [subdir] [branch]` | "drift setup …" | Once per project | Saves a target, checks access, proposes the components to audit |
+| `/drift-audit <name>` | "drift audit <name>" | Whenever you want a check | Runs the full loop and writes a report |
+| `/drift-review <name>` | "drift review <name>" | After an audit | Walks you through findings; your answers become memory |
 
-The verifier is a subagent that `/drift-audit` launches on its own. You never
+The verifier is a separate agent that the audit starts on its own. You never
 run it directly.
+
+All three tools share one set of instructions: `AGENTS.md` and
+`workflows/*.md`. The `.claude/` and `.codex/` folders only point to them, so
+behaviour stays the same whichever tool you use.
 
 ## Reading the report
 
@@ -224,13 +267,15 @@ To share approvals with your team, use a private fork and remove the
 
 The audit is read-only in four independent layers:
 
-1. **Instructions**: `CLAUDE.md` forbids writes outside `runs/`, `state/`,
-   `targets/` and Claude's temp scratchpad, and forbids unsourced values.
-2. **Permissions**: `.claude/settings.json` denies Figma write tools and git
-   writes.
-3. **Guard hook**: `.claude/hooks/guard.mjs` checks every tool call, including
-   the verifier's. Figma tools must be on a read-only allowlist; file writes
-   must land in the allowed folders; repo-changing git, deletes, downloads and
+1. **Instructions**: `AGENTS.md` forbids writes outside `runs/`, `state/` and
+   `targets/`, downloads, and unsourced values.
+2. **Permissions or sandbox**: in Claude Code, `.claude/settings.json` denies
+   Figma write tools and git writes. In Codex, the `workspace-write` sandbox
+   keeps writes inside the folder and makes `.codex/` read-only.
+3. **Guard hook**: `hooks/guard.mjs`, run by both Claude Code and Codex, checks
+   every tool call, including the verifier's. Figma tools must be on a
+   read-only allowlist; file writes (including Codex `apply_patch` edits) must
+   land in the allowed folders; repo-changing git, deletes, downloads and
    redirects to other paths are blocked.
 4. **Proof**: the repo is fingerprinted (git HEAD, git status, a hash of every
    scoped file) before and after each run. The result is printed at the top of
@@ -248,6 +293,8 @@ read-only rule stays on.
 | "Community page" or "could not read a Figma file key" | Community links cannot be read. Click **Open in Figma** to copy the file, then use the copy's `/design/` URL. |
 | "You don't have edit access to this file" | The connected Figma account cannot edit the file. Copy it while signed in to that account, share it with that account as an editor, or reconnect `/mcp` with the right account. |
 | git fetch fails with "could not read Username" or hangs | Usually several GitHub accounts saved in your credential manager, so git shows an account picker the agent cannot answer. Put the account in the URL (`https://<user>@github.com/...`) or keep one account. Run `git ls-remote <url>` in your own terminal to check access. Add `--offline` to audit the cached copy on purpose. |
+| Codex: git clone or fetch fails with a network error | Codex's sandbox blocks network by default. Start it with `-c sandbox_workspace_write.network_access=true`, or approve the request when Codex asks. |
+| Codex: the guard never blocks anything | Codex skips hooks until you trust them. Run `/hooks` and trust the drift-guard hook. |
 | A harmless command was blocked by `[drift-guard]` | The guard errs on the side of blocking. The agent will switch to an allowed approach; if a block is clearly wrong, open an issue. |
 | Many findings that are really style differences | The repo ships several styles or themes and the wrong one was paired. Re-run `/drift-setup` and match the style the Figma file draws. |
 

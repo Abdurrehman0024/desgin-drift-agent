@@ -1,0 +1,17 @@
+{
+  "description": "Design Drift Agent: read-only guard (same script as Claude Code's hook).",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/hooks/guard.mjs\"",
+            "statusMessage": "drift-guard: checking the call is read-only",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

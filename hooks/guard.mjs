@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// PreToolUse guard. Exit 2 blocks the tool call and shows the reason to Claude.
+// PreToolUse guard shared by Claude Code (.claude/settings.json) and Codex
+// (.codex/hooks.json). Exit 2 blocks the tool call and shows the reason to the agent.
 //  - Figma: allowlist of read tools only (any server whose name contains "figma").
 //  - File writes: only inside runs/, state/, targets/ of this project.
 //  - Shell: blocks repo-mutating git, package installs, deletes and redirects
@@ -40,8 +41,18 @@ if (['Write', 'Edit', 'MultiEdit', 'NotebookEdit'].includes(tool)) {
   process.exit(0);
 }
 
-if (tool === 'Bash' || tool === 'PowerShell') {
-  const cmd = String(ti.command || '');
+// Codex edits files through apply_patch; the touched paths are in the patch headers.
+if (tool === 'apply_patch') {
+  const patch = String(ti.command ?? ti.input ?? ti.patch ?? '');
+  const paths = [...patch.matchAll(/^\*\*\* (?:Add|Update|Delete) File: (.+)$|^\*\*\* Move to: (.+)$/gm)].map((m) => (m[1] ?? m[2]).trim());
+  if (!paths.length) block('could not read the file paths in this patch, so it was refused');
+  for (const p of paths) if (!isWritable(p)) block(`writes are limited to runs/, state/ and targets/; refused: ${p}`);
+  process.exit(0);
+}
+
+if (['Bash', 'PowerShell', 'exec_command', 'shell', 'local_shell'].includes(tool)) {
+  const raw = ti.command ?? ti.cmd ?? '';
+  const cmd = Array.isArray(raw) ? raw.join(' ') : String(raw);
   if (/^\s*node\s+["']?scripts[\\/][\w-]+\.mjs/.test(cmd) && !/[;&|`]|\$\(/.test(cmd)) process.exit(0);
 
   const dangerous = [
